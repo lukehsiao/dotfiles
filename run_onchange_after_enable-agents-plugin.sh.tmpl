@@ -1,0 +1,29 @@
+{{ if eq .distro "omarchy" -}}
+#!/bin/bash
+set -euo pipefail
+
+# Enable the cloned agents plugin after chezmoi writes its files.
+# manifest.json: {{ include "private_dot_config/omarchy/plugins/lukehsiao.agents/manifest.json" | sha256sum }}
+
+plugin_id="lukehsiao.agents"
+manifest="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/plugins/$plugin_id/manifest.json"
+
+if [[ ! -f $manifest ]] || ! command -v omarchy-shell >/dev/null || ! omarchy-shell -q shell ping; then
+  exit 0
+fi
+
+omarchy-shell -q shell rescanPlugins
+
+discovered=0
+for (( attempt = 0; attempt < 40; attempt++ )); do
+  if omarchy-plugin-list --json | jq -e --arg id "$plugin_id" 'any(.[]; .id == $id)' >/dev/null 2>&1; then
+    discovered=1
+    break
+  fi
+  sleep 0.05
+done
+
+if (( discovered )) && ! omarchy-plugin-list --json | jq -e --arg id "$plugin_id" 'any(.[]; .id == $id and .enabled == true)' >/dev/null 2>&1; then
+  omarchy-plugin-enable "$plugin_id" >/dev/null
+fi
+{{ end -}}
