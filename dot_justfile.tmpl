@@ -41,6 +41,35 @@ _install-dictd:
     paru -S dict-gcide wordnet-dictd dict-moby-thesaurus
     sudo systemctl enable --now dictd.service
 
+# Install custom web apps
+[group('install')]
+install-webapps:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    icons="https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png"
+    apps="$HOME/.local/share/applications"
+
+    install_webapp() {
+        local name="$1" url="$2" icon="$3"
+        if [[ -f "$apps/$name.desktop" ]]; then
+            return
+        fi
+        omarchy-webapp-install "$name" "$url" "$icon"
+    }
+
+    install_webapp "Claude" "https://claude.ai/new" "$icons/claude-ai.png"
+    # Pass an empty icon argument so omarchy-webapp-install fetches the site icon
+    # instead of opening interactive prompts.
+    install_webapp "Fizzy" "https://app.fizzy.do" ""
+    install_webapp "Gemini" "https://gemini.google.com/app" "$icons/google-gemini.png"
+    install_webapp "Google Calendar" "https://calendar.google.com" "$icons/google-calendar.png"
+    install_webapp "Google Chat" "https://chat.google.com/app/home" "$icons/google-chat.png"
+    install_webapp "Google Tasks" "https://tasks.google.com/tasks/" "$icons/google-tasks.png"
+    install_webapp "Google Voice" "https://voice.google.com" "$icons/google-voice.png"
+    install_webapp "Jellyfin" "https://jellyfin.hsiao.dev" "$icons/jellyfin.png"
+    install_webapp "Unifi Protect" "http://192.168.1.1/protect/dashboard" "$icons/unifi-protect.png"
+
 # Remove unused Omarchy Apps
 _cleanup-omarchy:
     # Remove unused webapps
@@ -219,12 +248,7 @@ install-core:
     # build bat themes
     bat cache --build
 
-    # Install webapps
-    omarchy-webapp-install Claude https://claude.ai https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/claude-ai.png
-    omarchy-webapp-install "Google Voice" https://voice.google.com https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/google-voice.png
-    omarchy-webapp-install "Google Calendar" https://calendar.google.com https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/google-calendar.png
-    omarchy-webapp-install "Google Tasks" https://tasks.google.com/tasks/ https://cdn.jsdelivr.net/gh/homarr-labs/dashboard-icons/png/google-tasks.png
-
+    just install-webapps
     just _cleanup-omarchy
 {{- else if eq .distro "macos" }}
     brew install \
