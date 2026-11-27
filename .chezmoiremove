@@ -3,61 +3,6 @@
 # lingers on every machine that applied it.
 .config/ghostty/shaders/bettercrt.glsl
 
-# The ripgrep, just, and a-philosophy-of-software-design-skills skills were
-# vendored from repos (ratacat/claude-skills, seckatie/katies-ai-skills,
-# markduan/a-philosophy-of-software-design-skills) that publish no license
-# file for the skill prose, leaving the default of all rights reserved.
-# Unmanaging a file does not delete it, so without this the encumbered
-# copies linger on every machine that applied them.
-.claude/skills/ripgrep
-.claude/skills/ripgrep/**
-.claude/skills/just
-.claude/skills/just/**
-.claude/skills/a-philosophy-of-software-design-skills
-.claude/skills/a-philosophy-of-software-design-skills/**
-.claude/skills/property-based-testing
-.claude/skills/property-based-testing/**
-
-# code-reviewer overlapped Claude Code's built-in code-review skill. The
-# skills directory is not exact_, so chezmoi will not prune it on its own.
-.claude/skills/code-reviewer
-.claude/skills/code-reviewer/**
-
-# hegel-skill 2.0.0 dropped the per-language API references in favor of
-# reading the installed library's own docs and source. The skills directory
-# is not exact_, so chezmoi will not prune the old copies on its own.
-.claude/skills/hegel/references
-.claude/skills/hegel/references/**
-
-# The nullables skill was restructured in "chore(nullables): upgrade skill to
-# lexler rewrite", which renamed references/{architecture,building}/*.md into
-# flat references/*.md files and dropped links.md and test-patterns.md.
-# Unmanaging a file does not delete it, so without this the superseded copies
-# linger next to the current ones on every machine that applied the old
-# layout, where a glob of the skill directory still surfaces them. One of
-# them documents createNull() returning a bag of trackers, which contradicts
-# the rules in the current SKILL.md.
-.claude/skills/nullables/links.md
-.claude/skills/nullables/references/test-patterns.md
-.claude/skills/nullables/references/architecture
-.claude/skills/nullables/references/architecture/**
-.claude/skills/nullables/references/building
-.claude/skills/nullables/references/building/**
-
-# Jujutsu is natively supported by omp
-.claude/skills/jujutsu
-.claude/skills/jujutsu/**
-
-# The upstream codebase-design skill replaced software-design-philosophy as
-# the source of deep-module vocabulary. It also replaced the copies of that
-# vocabulary that improve-codebase-architecture carried as local files. The
-# skills directory is not exact_, so chezmoi will not prune these on its own.
-.claude/skills/software-design-philosophy
-.claude/skills/software-design-philosophy/**
-.claude/skills/improve-codebase-architecture/VOCABULARY.md
-.claude/skills/improve-codebase-architecture/DEEPENING.md
-.claude/skills/improve-codebase-architecture/DESIGN-IT-TWICE.md
-
 # Atuin moved from the setup.atuin.sh curl installer to mise. That installer
 # put a copy in ~/.atuin/bin and we shipped a conf.d stub to source its PATH
 # entry, so both are now stale. Unmanaging a file does not delete it, so
