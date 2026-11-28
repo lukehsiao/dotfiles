@@ -1,0 +1,6 @@
+# Route omarchy-launch-webapp's chromium.desktop fallback to Google Chrome.
+[Desktop Entry]
+Type=Application
+Name=Chromium (Chrome Fallback)
+Exec=/usr/bin/google-chrome-stable %U
+NoDisplay=true
