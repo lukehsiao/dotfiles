@@ -1,0 +1,39 @@
+{{ if eq .distro "omarchy" -}}
+#!/bin/bash
+set -euo pipefail
+
+# Disable Antigravity in the agents widget so Omarchy never queries Google's
+# internal Cloud Code API with extracted OAuth tokens.
+
+state_home="${XDG_STATE_HOME:-$HOME/.local/state}"
+cache_home="${XDG_CACHE_HOME:-$HOME/.cache}"
+
+rm -f "$state_home/omarchy/agents/usage/agy.json" \
+  "$cache_home"/omarchy/agent-usage/agy-*
+
+if ! command -v omarchy-shell >/dev/null || ! omarchy-shell -q shell ping; then
+  exit 0
+fi
+
+disable_agy() {
+  local widget_id="$1"
+  local current updated
+  current=$(omarchy bar get "$widget_id" providers 2>/dev/null || echo '{}')
+  updated=$(jq -cn --argjson current "$current" '
+    ($current | if type == "object" then . else {} end)
+    | .agy = ((.agy | if type == "object" then . else {} end) + {enabled: false})
+  ')
+  omarchy bar set "$widget_id" providers "$updated" --json >/dev/null
+}
+
+# Configure the clone before switching back so restoreCloneSource carries
+# providers.agy.enabled=false onto omarchy.agents on its very first tick.
+if omarchy-plugin-list --json | jq -e 'any(.[]; .id == "lukehsiao.agents" and .enabled == true)' >/dev/null 2>&1; then
+  disable_agy "lukehsiao.agents"
+  omarchy plugin enable omarchy.agents >/dev/null
+fi
+
+if omarchy-plugin-list --json | jq -e 'any(.[]; .id == "omarchy.agents" and .enabled == true)' >/dev/null 2>&1; then
+  disable_agy "omarchy.agents"
+fi
+{{ end -}}
