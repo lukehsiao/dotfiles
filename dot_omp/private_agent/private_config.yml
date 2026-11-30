@@ -7,8 +7,6 @@ modelRoles:
   default: google-vertex/gemini-4-neon
   advisor: openai-codex/gpt-6.2-astra:high
   slow: google-vertex/gemini-4-neon
-enabledProviders:
-  - claude
 dev:
   autoqaConsent: granted
 advisor:
