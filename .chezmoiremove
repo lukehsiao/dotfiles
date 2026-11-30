@@ -25,7 +25,4 @@
 # config is an orphan.
 .config/satty
 .config/satty/**
-# Remove the retired cloned agents plugin so stock omarchy.agents handles the bar widget.
-.config/omarchy/plugins/lukehsiao.agents
-.config/omarchy/plugins/lukehsiao.agents/**
 {{- end }}

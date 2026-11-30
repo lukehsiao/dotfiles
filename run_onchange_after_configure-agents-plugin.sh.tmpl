@@ -1,0 +1,69 @@
+{{ if eq .distro "omarchy" -}}
+#!/bin/bash
+set -euo pipefail
+
+# Activate lukehsiao.agents until packaged Omarchy ships the headless agy
+# /usage collector (omacom/omarchy#20916), then switch back to stock
+# omarchy.agents.
+# manifest.json: {{ include "private_dot_config/omarchy/plugins/lukehsiao.agents/manifest.json" | sha256sum }}
+# reconcile-agents-plugin: {{ include "private_dot_config/omarchy/hooks/post-update.d/executable_reconcile-agents-plugin" | sha256sum }}
+
+plugin_id="lukehsiao.agents"
+manifest="$HOME/.config/omarchy/plugins/$plugin_id/manifest.json"
+reconcile_hook="$HOME/.config/omarchy/hooks/post-update.d/reconcile-agents-plugin"
+
+if ! command -v omarchy-shell >/dev/null || ! omarchy-shell shell ping >/dev/null 2>&1; then
+  exit 0
+fi
+
+enable_agy() {
+  local widget_id="$1"
+  local current updated
+  current=$(omarchy bar get "$widget_id" providers 2>/dev/null || echo '{}')
+  updated=$(jq -cn --argjson current "$current" '
+    ($current | if type == "object" then . else {} end)
+    | .agy = ((.agy | if type == "object" then . else {} end) + {enabled: true})
+  ')
+  omarchy bar set "$widget_id" providers "$updated" --json >/dev/null
+}
+
+if [[ -x $reconcile_hook ]] && "$reconcile_hook" --check; then
+  "$reconcile_hook"
+  if omarchy-plugin-list --json | jq -e 'any(.[]; .id == "omarchy.agents" and .enabled == true)' >/dev/null 2>&1; then
+    enable_agy "omarchy.agents"
+    omarchy-shell -q omarchy.agents refresh
+  fi
+  exit 0
+fi
+
+if [[ ! -f $manifest ]]; then
+  exit 0
+fi
+
+omarchy-shell shell rescanPlugins >/dev/null
+
+# rescanPlugins indexes manifests asynchronously; 40 polls at 50ms (2s max)
+# gives Quickshell time to load the clone without stalling chezmoi apply.
+discovered=0
+for (( attempt = 0; attempt < 40; attempt++ )); do
+  if omarchy-plugin-list --json | jq -e --arg id "$plugin_id" 'any(.[]; .id == $id)' >/dev/null 2>&1; then
+    discovered=1
+    break
+  fi
+  sleep 0.05
+done
+
+if (( ! discovered )); then
+  exit 0
+fi
+
+# Switch to the clone before enabling agy so stock omarchy.agents never
+# ticks with providers.agy.enabled=true on pre-fix Omarchy.
+if ! omarchy-plugin-list --json | jq -e --arg id "$plugin_id" 'any(.[]; .id == $id and .enabled == true)' >/dev/null 2>&1; then
+  omarchy plugin enable "$plugin_id" >/dev/null
+fi
+
+enable_agy "$plugin_id"
+# Panel.qml keeps ipcTarget "omarchy.agents" even inside the clone.
+omarchy-shell -q omarchy.agents refresh
+{{ end -}}
