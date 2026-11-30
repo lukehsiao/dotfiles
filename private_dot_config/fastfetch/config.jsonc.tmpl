@@ -1,0 +1,154 @@
+// Derived from Omarchy's etc/fastfetch/config.jsonc for non-Omarchy hosts.
+{
+  "$schema": "https://github.com/fastfetch-cli/fastfetch/raw/dev/doc/json_schema.json",
+  "logo": {
+    "padding": {
+      "top": 2,
+      "right": 6,
+      "left": 2
+    }
+  },
+  "display": {
+    "disableLinewrap": true
+  },
+  "modules": [
+    "break",
+    {
+      "type": "custom",
+      "format": "\u001b[90m┌──────────────────────Hardware──────────────────────┐"
+    },
+    {
+      "type": "host",
+      "key": " PC",
+      "keyColor": "green"
+    },
+    {
+      "type": "cpu",
+      "key": "│ ├",
+      "showPeCoreCount": true,
+      "keyColor": "green"
+    },
+    {
+      "type": "gpu",
+      "key": "│ ├",
+      "detectionMethod": "pci",
+      "format": "{name}",
+      "keyColor": "green"
+    },
+    {
+      "type": "display",
+      "key": "│ ├󱄄",
+      "keyColor": "green"
+    },
+    {
+      "type": "disk",
+      "key": "│ ├󰋊",
+      "keyColor": "green"
+    },
+    {
+      "type": "memory",
+      "key": "└ └",
+      "keyColor": "green"
+    },
+    {
+      "type": "custom",
+      "format": "\u001b[90m└────────────────────────────────────────────────────┘"
+    },
+    "break",
+    {
+      "type": "custom",
+      "format": "\u001b[90m┌──────────────────────Software──────────────────────┐"
+    },
+    {
+      "type": "os",
+      "key": "{icon} OS",
+      "keyColor": "blue"
+    },
+    {
+      "type": "title",
+      "key": "│ ├󰟀",
+      "keyColor": "blue",
+      "format": "{host-name}"
+    },
+    {
+      "type": "kernel",
+      "key": "│ ├",
+      "keyColor": "blue"
+    },
+    {
+      "type": "wm",
+      "key": "│ ├",
+      "keyColor": "blue"
+    },
+    {
+      "type": "de",
+      "key": "│ ├",
+      "keyColor": "blue"
+    },
+    {
+      "type": "terminal",
+      "key": "│ ├",
+      "keyColor": "blue"
+    },
+    {
+      "type": "packages",
+      "key": "│ ├󰏖",
+      "keyColor": "blue"
+    },
+    {
+      "type": "wmtheme",
+      "key": "│ ├󰉼",
+      "keyColor": "blue"
+    },
+    {
+      "type": "terminalfont",
+      "key": "│ ├",
+      "keyColor": "blue"
+    },
+    {
+      "type": "custom",
+      "key": "└ └󰸌",
+      "keyColor": "blue",
+      "format": "\u001b[39m●\u001b[37m●\u001b[36m●\u001b[35m●\u001b[34m●\u001b[33m●\u001b[32m●\u001b[31m●\u001b[0m"
+    },
+    {
+      "type": "custom",
+      "format": "\u001b[90m└────────────────────────────────────────────────────┘"
+    },
+    "break",
+    {
+      "type": "custom",
+      "format": "\u001b[90m┌────────────────Age / Uptime / Update───────────────┐"
+    },
+    {
+      "type": "command",
+      "key": "󱦟 OS Age",
+      "keyColor": "magenta",
+{{- if eq .chezmoi.os "darwin" }}
+      "text": "b=$(stat -f %B /var/db/.AppleSetupDone 2>/dev/null || stat -f %B /var/log); d=$(( ($(date +%s) - b) / 86400 )); [ \"$d\" -eq 1 ] && echo '1 day' || echo \"$d days\""
+{{- else }}
+      "text": "b=$(stat -c %W /var/log 2>/dev/null); [ \"${b:-0}\" -gt 0 ] 2>/dev/null || b=$(stat -c %Y /etc/machine-id 2>/dev/null); [ \"${b:-0}\" -gt 0 ] 2>/dev/null && d=$(( ($(date +%s) - b) / 86400 )) && { [ \"$d\" -eq 1 ] && echo '1 day' || echo \"$d days\"; }"
+{{- end }}
+    },
+    {
+      "type": "uptime",
+      "key": "󱫐 Uptime",
+      "keyColor": "magenta"
+    },
+    {
+      "type": "command",
+      "key": " Update",
+      "keyColor": "magenta",
+{{- if eq .chezmoi.os "darwin" }}
+      "text": "set -- /opt/homebrew/Cellar/*/*/INSTALL_RECEIPT.json /opt/homebrew/Caskroom/*/.metadata/*/* /usr/local/Cellar/*/*/INSTALL_RECEIPT.json /usr/local/Caskroom/*/.metadata/*/*; stat -f '%m %Sm' -t '%A %d %B %Y, %H:%M' \"$@\" 2>/dev/null | sort -rn | head -1 | cut -d' ' -f2-"
+{{- else }}
+      "text": "for f in /var/lib/dpkg/status /var/log/pacman.log /var/lib/rpm/rpmdb.sqlite; do [ -r \"$f\" ] && date -d \"@$(stat -c %Y \"$f\")\" +\"%A %d %B %Y, %H:%M\" && break; done"
+{{- end }}
+    },
+    {
+      "type": "custom",
+      "format": "\u001b[90m└────────────────────────────────────────────────────┘"
+    },
+    "break"
+  ]
+}

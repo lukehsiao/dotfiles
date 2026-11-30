@@ -11,6 +11,10 @@ README.md
 Library
 {{- end }}
 
+{{- if eq .distro "omarchy" }}
+.config/fastfetch
+{{- end }}
+
 {{- if ne .distro "omarchy" }}
 .config/hypr
 .config/omarchy
