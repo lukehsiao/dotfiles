@@ -12,7 +12,8 @@ Never add comments that are time-context dependent (e.g., referencing changes or
 ## Version Control
 
 - Always use `jj` (Jujutsu) instead of `git` for version control operations when available.
-  - Use `jj` commands for log, diff, status, commit, rebase, etc.
+  - Use `jj` commands for log, diff, status, commit, rebase, fetch, push, and clone (`jj git fetch`, `jj git push -b <bookmark>`, `jj git clone`).
+  - Never use raw `git push` in a `jj` repo: it bypasses `jj` bookmark tracking, so `jj git fetch` will not auto-prune merged local bookmarks after GitHub deletes the remote branch.
   - Fall back to `git` only for operations that `jj` does not support (e.g., when `jj` is not installed).
 
 Importantly, use the [squash workflow](https://steveklabnik.github.io/jujutsu-tutorial/real-world-workflows/the-squash-workflow.html).
