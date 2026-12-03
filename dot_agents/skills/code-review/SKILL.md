@@ -1,11 +1,11 @@
 ---
 name: code-review
-description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
+description: "Review the changes since a fixed point (commit, branch, tag, or merge-base) along two axes: Standards (does the code follow this repo's documented coding standards, deep-module design, and code-smell baseline?) and Spec (does the code match what the originating issue/spec asked for?). Runs both reviews in parallel sub-agents and reports them side by side. Use when the user wants to review a branch, a PR, work-in-progress changes, or asks to \"review since X\"."
 ---
 
 Two-axis review of the diff between `HEAD` and a fixed point the user supplies:
 
-- **Standards**: does the code conform to this repo's documented coding standards?
+- **Standards**: does the code conform to this repo's documented coding standards, deep-module design, and smell baseline?
 - **Spec**: does the code faithfully implement the originating issue / spec?
 
 Both axes run as **parallel sub-agents** so they don't pollute each other's context, then this skill aggregates their findings. Start every sub-agent with a fresh context window.
@@ -33,12 +33,13 @@ Look for the originating spec, in this order:
 
 ### 3. Identify the standards sources
 
-Search the repo for every file that documents how code should be written. When `CODING_STANDARDS.md` or `CONTRIBUTING.md` exists, it must be on the list.
+Search the repo for every file that documents how code should be written. When `CODING_STANDARDS.md`, `CONTRIBUTING.md`, or relevant ADRs (`docs/adr/`) exist, include them on the list.
 
-On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below: a fixed set of Fowler code smells (_Refactoring_, ch.3) that applies even when a repo documents nothing. Two rules bind it:
+On top of whatever the repo documents, the Standards axis always carries the **smell baseline** below (Fowler, _Refactoring_, ch.3) and **deep-module design** (`codebase-design`) even when a repo documents nothing. Rules that bind both:
 
-- **The repo overrides.** A documented repo standard always wins; where it endorses something the baseline would flag, suppress the smell.
-- **Always a judgement call.** Each smell is a labelled heuristic ("possible Feature Envy"), never a hard violation. Like any standard here, skip anything tooling already enforces.
+- **The repo overrides.** A documented repo standard or ADR always wins; where it endorses something a baseline would flag, suppress the finding.
+- **Always a judgement call.** Baseline smells and deep-module findings are labelled heuristics ("possible Feature Envy", "shallow module"), never hard violations. Like any standard here, skip anything tooling already enforces.
+- **Deep modules follow `codebase-design`.** Always add the `codebase-design` skill (`SKILL.md`) to the standards sources. Account for every module the diff adds or widens on **depth** (passes the deletion test, not a shallow pass-through), **interface** (hides complexity behind a small surface), **seam** (at least two adapters vary; one adapter is a hypothetical seam), and **locality / test surface** (rules stay in one module; tests exercise the interface rather than reaching past it).
 - **Rust follows `review-rust`.** When the diff touches Rust, add the `review-rust` skill (its `SKILL.md` and `references/corrode-idioms.md`) to the standards sources. Its idioms override the baseline: an exhaustive `match` on an enum is not a Repeated Switch, and an iterator or builder chain is not a Message Chain.
 
 Each smell reads *what it is* → *how to fix*; match it against the diff:
@@ -63,8 +64,8 @@ Issue both sub-agent calls together, in the foreground, and aggregate the report
 **Standards sub-agent prompt** should include:
 
 - The full diff command and commit list.
-- The list of standards-source files you found in step 3, **plus the smell baseline from step 3** pasted in full (the sub-agent has no other access to it).
-- The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); and (b) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but baseline smells are always judgement calls, and a documented repo standard overrides the baseline. Skip anything tooling enforces. Under 400 words."
+- The list of standards-source files you found in step 3 (including `codebase-design`'s `SKILL.md`, and `review-rust` when touching Rust), **plus the deep-module rule and smell baseline from step 3** pasted in full (the sub-agent has no other access to them).
+- The brief: "Report, per file/hunk where relevant, (a) every place the diff violates a documented standard: cite the standard (file + the rule); (b) every deep-module gap on added or widened modules: use `codebase-design` terms and quote the hunk; and (c) any baseline smell you spot: name it and quote the hunk. Distinguish hard violations from judgement calls: documented-standard breaches can be hard, but deep-module and smell findings are always judgement calls, and a documented repo standard or ADR overrides both. Skip anything tooling enforces. Under 400 words."
 
 **Spec sub-agent prompt** should include:
 
