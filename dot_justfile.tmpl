@@ -28,6 +28,19 @@ _rustup:
 # tool and reports the failures at the end rather than aborting on the first.
 _mise-tools:
     mise install -y
+{{- if ne .distro "macos" }}
+
+# Install the Superlogical Rex server on Linux hosts. macOS runs its server
+# inside the Rex desktop app instead.
+_rex-server:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    if ! command -v rex >/dev/null; then
+        curl -fsSL https://pkgs.superlogical.com/rex/install.sh | sh
+    fi
+    rex server install
+{{- end }}
 
 {{- if eq .distro "omarchy" }}
 
@@ -246,6 +259,7 @@ install-core:
     just _mise-tools
     just _install-dictd
     just _tailscale
+    just _rex-server
 
     # allow tailscale
     sudo ufw allow in on tailscale0
@@ -348,6 +362,7 @@ install-core:
     # backend. Recipe lines inherit the PATH of the shell that ran just, which
     # on a first run predates rustup.
     PATH="$HOME/.cargo/bin:$PATH" just _mise-tools
+    just _rex-server
 
     # build bat themes
     bat cache --build
