@@ -119,3 +119,9 @@ rex.bind("resize/right", "pane.resize", { direction = "right" })
 -- Ghostty.
 rex.bind("shift+insert", "pane.paste")
 rex.bind("ctrl+insert", "pane.copy")
+
+-- Rex follows fixterms like Ghostty. With the kitty keyboard protocol on, it
+-- sends Ctrl+[ as CSI 91;5u, and helix does not read that as Esc. Send a real
+-- Escape key instead. Rex then encodes it for the active mode: CSI 27u under
+-- the kitty protocol, and a bare 0x1b otherwise.
+rex.bind("ctrl+[BracketLeft]", "pane.send_key", { key = "escape" })
