@@ -38,17 +38,16 @@ set -gx XDG_CONFIG_HOME $HOME/.config
 # clear fish greeting
 set -g fish_greeting
 
-# Path updates
-fish_add_path $HOME/.local/bin
-fish_add_path $HOME/.cargo/bin
-fish_add_path $HOME/.poetry/bin
-
-# Non-interactive fish never reaches `mise activate` below, and fish does not
-# read /etc/profile.d, so mirror the shims entry omarchy sets in env-bootstrap.
-# On macOS nothing else provides it. --path is required: a plain --append lands
-# in fish_user_paths, which is itself prepended to PATH, putting mise ahead of
-# system binaries instead of behind them.
-fish_add_path --append --path $HOME/.local/share/mise/shims
+# Non-interactive fish skips `mise activate` below and does not read
+# /etc/profile.d. Mirror Omarchy's env-bootstrap PATH order: agent account
+# dispatchers first, then user binaries, then mise shims ahead of system
+# directories. `--path` updates PATH directly instead of universal
+# `fish_user_paths`.
+fish_add_path --move --path $HOME/.local/share/mise/shims
+fish_add_path --move --path $HOME/.poetry/bin
+fish_add_path --move --path $HOME/.cargo/bin
+fish_add_path --move --path $HOME/.local/bin
+fish_add_path --move --path $HOME/.local/state/omarchy/agent-accounts/bin
 
 # Configurations
 if status --is-interactive
@@ -62,6 +61,16 @@ if status --is-interactive
     starship init fish | source
     zoxide init --cmd cd fish | source
     mise activate fish | source
+
+    # Keep Omarchy's agent account dispatchers ahead of mise tool paths on
+    # every `mise hook-env` update, mirroring Omarchy's bash init.
+    function _omarchy_prioritize_agent_accounts --on-variable PATH
+        set -l dir $HOME/.local/state/omarchy/agent-accounts/bin
+        if test -d $dir; and test "$PATH[1]" != "$dir"
+            fish_add_path --move --path $dir
+        end
+    end
+    _omarchy_prioritize_agent_accounts
 
     set -gx ATUIN_NOBIND true
     atuin init fish | source

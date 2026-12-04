@@ -2,25 +2,14 @@
 -- See https://wiki.hypr.land/Configuring/Basics/Variables/#input
 hl.config({
   input = {
-    kb_layout = "us",
     kb_options = "ctrl:nocaps,compose:ralt",
 
-    repeat_rate = 40,
     repeat_delay = 600,
-
-    numlock_by_default = true,
 
     {{ if eq .mousedpi "high" -}}
     -- Tame a high-dpi mouse (default sensitivity: 0).
     sensitivity = -0.9,
-    {{- else if eq .mousedpi "mid" -}}
-    -- Tame a mid-dpi mouse (default sensitivity: 0).
-    sensitivity = -0.7,
     {{- end }}
     accel_profile = "flat",
-
-    touchpad = {
-      scroll_factor = 0.4,
-    },
   },
 })

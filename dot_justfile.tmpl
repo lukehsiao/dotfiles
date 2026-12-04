@@ -33,12 +33,12 @@ _mise-tools:
 
 # Install tailscale
 _tailscale:
-    omarchy-install-service-tailscale
+    omarchy install service tailscale
 
 # Install dictd and offline dictionaries
 _install-dictd:
-    sudo pacman -S dictd
-    paru -S dict-gcide wordnet-dictd dict-moby-thesaurus
+    omarchy pkg add dictd
+    omarchy pkg aur add dict-gcide wordnet-dictd dict-moby-thesaurus
     sudo systemctl enable --now dictd.service
 
 # Install custom web apps
@@ -55,12 +55,12 @@ install-webapps:
         if [[ -f "$apps/$name.desktop" ]]; then
             return
         fi
-        omarchy-webapp-install "$name" "$url" "$icon"
+        omarchy webapp install "$name" "$url" "$icon"
     }
 
     install_webapp "Claude" "https://claude.ai/new" "$icons/claude-ai.png"
-    # Pass an empty icon argument so omarchy-webapp-install fetches the site icon
-    # instead of opening interactive prompts.
+    # Pass an empty icon argument so omarchy webapp install fetches the site
+    # icon instead of opening interactive prompts.
     install_webapp "Fizzy" "https://app.fizzy.do" ""
     install_webapp "Gemini" "https://gemini.google.com/app" "$icons/google-gemini.png"
     install_webapp "Google Calendar" "https://calendar.google.com" "$icons/google-calendar.png"
@@ -71,14 +71,15 @@ install-webapps:
     install_webapp "Unifi Protect" "http://192.168.1.1/protect/dashboard" "$icons/unifi-protect.png"
     install_webapp "YNAB" "https://app.ynab.com" "$icons/ynab.png"
 
-# Remove unused Omarchy Apps
+# Remove unused Omarchy webapps
 _cleanup-omarchy:
-    # Remove unused webapps
-    omarchy-webapp-remove \
-        Basecamp \
-        Discord \
-        HEY \
-        WhatsApp || true
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    # `omarchy webapp remove` takes one app name per call.
+    for app in Basecamp ChatGPT Discord Grok HEY WhatsApp; do
+        omarchy webapp remove "$app" || true
+    done
 {{- end }}
 
 # Install Rust core tooling
@@ -138,38 +139,34 @@ _rust-core: _rustup
 [group('install')]
 install-core:
 {{- if eq .distro "omarchy" }}
-    yay -Rns tldr || true
+    omarchy pkg drop tldr
 
-    yay -S --noconfirm --needed \
+    omarchy pkg add \
         aerc \
         age-plugin-yubikey \
         anki \
         ardour \
         asciinema \
         audacity \
-        base-devel \
         bash-language-server \
         bc \
         ccid \
         clang \
-        clang-tools-extra \
-        cmake \
         coreutils \
         cppcheck \
         curl \
         dmidecode \
         dog \
-        drawio \
         dust \
         findutils \
         fish \
         flea \
         gdb \
-        ghostty \
         gimp \
         git-filter-repo \
         git-lfs \
-        helix \
+        github-cli \
+        hunk \
         inkscape \
         ipp-usb \
         just \
@@ -179,21 +176,17 @@ install-core:
         mergiraf \
         mold \
         mosh \
-        neovim \
         ninja \
         numbat \
         parallel \
-        paru \
         pcsclite \
         pcsc-tools \
         pinentry \
         pipewire \
         pipewire-audio \
-        podman \
         postgresql \
         rage-encryption \
         rsync \
-        slack-desktop-wayland \
         speedtest-cli \
         sqlite \
         sshx \
@@ -206,20 +199,31 @@ install-core:
         usbutils \
         valgrind \
         vl-convert \
-        vscode-langservers-extracted \
         wget \
         wireshark-qt \
-        xfr-bin \
         xz \
         yaml-language-server \
         yubikey-manager \
         zathura \
         zathura-pdf-poppler \
-        zen-browser-bin \
         zstd
 
-    # use Zen browser as default
-    xdg-settings set default-web-browser zen.desktop
+    omarchy pkg aur add \
+        drawio \
+        slack-desktop-wayland \
+        vscode-langservers-extracted \
+        xfr-bin
+
+    omarchy install terminal ghostty
+    omarchy install editor helix
+    omarchy default editor helix
+    omarchy install browser zen
+    omarchy default browser zen
+
+    omarchy install ai cli claude
+    omarchy install ai cli codex
+    omarchy install ai cli omp
+    omarchy install ai cli agy
 
     # add to wireshark group to use wireshark
     sudo usermod -aG wireshark $USER

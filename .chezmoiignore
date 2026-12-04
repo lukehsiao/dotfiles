@@ -18,15 +18,13 @@ Library
 {{- if ne .distro "omarchy" }}
 .config/hypr
 .config/omarchy
-.config/uwsm
-.config/zen
 .config/aerc/stylesets/omarchy
+.config/helix/themes/omarchy.toml
 .config/k9s/skins/omarchy.yaml
 .config/mimeapps.list
 .config/systemd
 .config/display-switch
 .local/share/applications
-.local/state/flea
 .local/state/omarchy
 {{- end }}
 

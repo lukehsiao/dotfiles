@@ -1,5 +1,5 @@
 # Converted from Omarchy
-# https://github.com/basecamp/omarchy/blob/dev/default/bash/fns/ssh-port-forwarding
+# https://github.com/omacom/omarchy/blob/dev/default/bash/fns/ssh-port-forwarding
 function lip --description "List active SSH port forwards"
     set -l found false
     # BSD pgrep lacks Linux's -a (print full command line), so it only

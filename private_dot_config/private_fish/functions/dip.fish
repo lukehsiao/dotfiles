@@ -1,5 +1,5 @@
 # Converted from Omarchy
-# https://github.com/basecamp/omarchy/blob/dev/default/bash/fns/ssh-port-forwarding
+# https://github.com/omacom/omarchy/blob/dev/default/bash/fns/ssh-port-forwarding
 function dip --description "Stop SSH port forwarding"
     if test (count $argv) -eq 0
         echo "Usage: dip <port1> [port2] ..."

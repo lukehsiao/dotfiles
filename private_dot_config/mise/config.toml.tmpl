@@ -1,10 +1,8 @@
 wrappers = { cargo = { command = "mbx", env = { MBX_CARGO_SHIM_MODE = "1" } } }
 # Dev tools that ship prebuilt binaries and release faster than distro
-# packaging. Omarchy's own split is a pacman base plus mise for runtimes and
-# vendor CLIs, so anything the desktop or another package depends on stays in
-# pacman/brew. Shims are appended to PATH, not prepended, so a leftover system
-# copy would shadow the mise one. A tool whose distro package shipped shell
-# completions also needs a regenerating stub in fish/completions.
+# packaging. Anything the desktop or another package depends on stays in
+# pacman or Homebrew. A tool whose distro package shipped shell completions
+# also needs a regenerating stub in fish/completions.
 #
 # Tools carrying an `os` restriction publish no linux/arm64 release assets.
 # The restriction makes mise skip them on that platform instead of failing
@@ -87,11 +85,9 @@ zola = "latest"
 # mise keeps the coding agents current through `auto_update`. They release
 # about once a day, and a new model can need a new client. mise's default
 # 24h `minimum_release_age` hides each release for a day, so the agents set
-# it to 0s. Omarchy 4.5 declares these tools with the same policy in
-# /etc/mise/conf.d/omarchy-tools.toml, so they render only where that file
-# is absent. An entry here would outrank that declaration and drop its lazy
-# install.
-{{- if not (stat "/etc/mise/conf.d/omarchy-tools.toml") }}
+# it to 0s. Omarchy packages these tools in its own repository and updates
+# them through `omarchy update`, so they render only on other platforms.
+{{- if ne .distro "omarchy" }}
 claude = { version = "latest", auto_update = "4h", minimum_release_age = "0s" }
 codex = { version = "latest", auto_update = "4h", minimum_release_age = "0s" }
 gh = "latest"

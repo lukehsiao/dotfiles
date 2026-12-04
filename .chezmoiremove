@@ -25,4 +25,15 @@
 # config is an orphan.
 .config/satty
 .config/satty/**
+# Omarchy 4.6 ships Antigravity usage tracking in `omarchy.agents`.
+.config/omarchy/plugins/lukehsiao.agents
+.config/omarchy/plugins/lukehsiao.agents/**
+.config/omarchy/hooks/post-update.d/reconcile-agents-plugin
+# Omarchy 4.6 manages session defaults via `default/uwsm/default` and
+# `defaults/editor`.
+.config/uwsm/default
+# Omarchy 4.6 falls back to Google Chrome in `omarchy-launch-webapp` and
+# replaces `imv` with Omaview.
+.local/share/applications/chromium.desktop
+.local/share/applications/imv.desktop
 {{- end }}

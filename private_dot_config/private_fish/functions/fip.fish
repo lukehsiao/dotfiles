@@ -1,5 +1,5 @@
 # Converted from Omarchy
-# https://github.com/basecamp/omarchy/blob/dev/default/bash/fns/ssh-port-forwarding
+# https://github.com/omacom/omarchy/blob/dev/default/bash/fns/ssh-port-forwarding
 function fip --description "SSH port forward to host"
     if test (count $argv) -lt 2
         echo "Usage: fip <host> <port1> [port2] ..."
