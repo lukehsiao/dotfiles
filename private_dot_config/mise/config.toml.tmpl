@@ -8,6 +8,8 @@ wrappers = { cargo = { command = "mbx", env = { MBX_CARGO_SHIM_MODE = "1" } } }
 # The restriction makes mise skip them on that platform instead of failing
 # the whole `mise install`, which matters in devcontainers on Apple Silicon.
 [tools]
+# Overrides distro packaging when it lags behind 0.6.0 post-quantum support.
+age-plugin-yubikey = "latest"
 atuin = "latest"
 bottom = "latest"
 choose = "latest"
