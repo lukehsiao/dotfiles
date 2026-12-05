@@ -40,7 +40,7 @@ sudo systemctl enable pcscd
 sudo systemctl start pcscd
 
 git clone git@github.com:lukehsiao/passage.git ~/.passage/store
-age-plugin-yubikey --identity >> $HOME/.passage/identities
+age-plugin-yubikey --identity --slot 2 >> $HOME/.passage/identities
 chezmoi init git@github.com:lukehsiao/dotfiles.git
 # Awkwardly requires bootstrapping from a configured computer for passphrase...
 chezmoi apply
@@ -70,7 +70,8 @@ ssh-keygen -t ed25519 -C "$(whoami)@$(hostname)"
 brew install \
     age-plugin-yubikey \
     chezmoi \
-    just
+    just \
+    rage
 chezmoi init git@github.com:lukehsiao/dotfiles.git
 # Awkwardly requires bootstrapping from a configured computer for passphrase...
 chezmoi apply

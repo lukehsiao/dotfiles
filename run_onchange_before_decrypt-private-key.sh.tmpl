@@ -1,7 +1,16 @@
 #!/bin/sh
+# key.txt.age sha256: {{ include "key.txt.age" | sha256sum }}
 
-if [ ! -f "${HOME}/.config/chezmoi/key.txt" ]; then
+set -eu
+
+KEY_FILE="${HOME}/.config/chezmoi/key.txt"
+
+if [ ! -f "${KEY_FILE}" ] || ! grep -q '^AGE-SECRET-KEY-PQ-1' "${KEY_FILE}"; then
     mkdir -p "${HOME}/.config/chezmoi"
-    chezmoi age decrypt --output "${HOME}/.config/chezmoi/key.txt" --passphrase "{{ .chezmoi.sourceDir }}/key.txt.age"
-    chmod 600 "${HOME}/.config/chezmoi/key.txt"
+    if [ -f "${KEY_FILE}" ]; then
+        mv "${KEY_FILE}" "${KEY_FILE}.legacy.bak"
+        chmod 600 "${KEY_FILE}.legacy.bak"
+    fi
+    chezmoi age decrypt --output "${KEY_FILE}" --passphrase "{{ .chezmoi.sourceDir }}/key.txt.age"
+    chmod 600 "${KEY_FILE}"
 fi
