@@ -56,6 +56,21 @@ just setup-display-switch
 ### Printer
 Note to self on printers on linux: use [IPP Everywhere](https://wiki.archlinux.org/title/CUPS).
 
+### YubiKey over SSH
+`pcscd` uses polkit to restrict smartcard access to active local sessions, which blocks `pass` and `age-plugin-yubikey` over SSH. Allow your user in `/etc/polkit-1/rules.d/50-pcscd-allow-ssh.rules` (polkit reloads it automatically):
+
+```sh
+printf '%s\n' \
+    'polkit.addRule(function(action, subject) {' \
+    '    if ((action.id === "org.debian.pcsc-lite.access_pcsc" ||' \
+    '         action.id === "org.debian.pcsc-lite.access_card") &&' \
+    '        subject.user === "lukehsiao") {' \
+    '        return polkit.Result.YES;' \
+    '    }' \
+    '});' | sudo tee /etc/polkit-1/rules.d/50-pcscd-allow-ssh.rules >/dev/null
+sudo chmod 644 /etc/polkit-1/rules.d/50-pcscd-allow-ssh.rules
+```
+
 ## macOS
 Install from a fresh macOS setup:
 
