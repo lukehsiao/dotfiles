@@ -106,3 +106,9 @@ idiomatic_version_file_enable_tools = ["rust"]
 
 [settings.github]
 credential_command = "head -n 1 ~/.github_token"
+
+[settings.shims]
+# rage resolves symlinks before it runs a plugin, which turns mise's symlink
+# shim into `/usr/bin/mise --age-plugin=...`. Exclude it from shims so
+# non-interactive callers use `~/.local/bin/age-plugin-yubikey` instead.
+exclude = ["age-plugin-yubikey"]
