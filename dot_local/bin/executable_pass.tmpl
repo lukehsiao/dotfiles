@@ -113,6 +113,41 @@ check_sneaky_paths() {
 # BEGIN platform definable
 #
 
+{{- if eq .chezmoi.os "darwin" }}
+clip() {
+	local sleep_argv0 before
+	sleep_argv0="password store sleep for user $(id -u)"
+	# Wait 0.5s so a killed prior clip subshell finishes restoring the clipboard before reading it.
+	pkill -f "^$sleep_argv0" 2>/dev/null && sleep 0.5
+	before="$(pbpaste | $BASE64)" || before=""
+	echo -n "$1" | pbcopy || die "Error: Could not copy data to the clipboard"
+	(
+		( exec -a "$sleep_argv0" sleep "$CLIP_TIME" )
+		local now
+		now="$(pbpaste | $BASE64)" || exit 0
+		[[ $now == "$(echo -n "$1" | $BASE64)" ]] && echo "$before" | $BASE64 -d | pbcopy
+	) >/dev/null 2>&1 & disown
+	echo "Copied $2 to clipboard. Will clear in $CLIP_TIME seconds."
+}
+
+tmpdir() {
+	[[ -n $SECURE_TMPDIR ]] && return
+	unmount_tmpdir() {
+		[[ -n $SECURE_TMPDIR && -d $SECURE_TMPDIR && -n $DARWIN_RAMDISK_DEV ]] || return
+		umount "$SECURE_TMPDIR" 2>/dev/null
+		diskutil quiet eject "$DARWIN_RAMDISK_DEV"
+		rm -rf "$SECURE_TMPDIR"
+	}
+	trap unmount_tmpdir INT TERM EXIT
+	SECURE_TMPDIR="$(mktemp -d "${TMPDIR:-/tmp}/$PROGRAM.XXXXXXXXXXXXX")"
+	# 32768 512-byte sectors (16 MB) satisfies HFS+ minimum volume size while holding temporary edits in RAM.
+	DARWIN_RAMDISK_DEV="$(diskutil image attach --noMount 'ram://32768' | cut -f 1)"
+	[[ -z $DARWIN_RAMDISK_DEV ]] && die "Error: could not create ramdisk."
+	newfs_hfs -M 700 "$DARWIN_RAMDISK_DEV" &>/dev/null || die "Error: could not create filesystem on ramdisk."
+	mount -t hfs -o noatime -o nobrowse "$DARWIN_RAMDISK_DEV" "$SECURE_TMPDIR" || die "Error: could not mount filesystem on ramdisk."
+}
+GETOPT="/opt/homebrew/opt/gnu-getopt/bin/getopt"
+{{- else }}
 clip() {
 	if [[ -n $WAYLAND_DISPLAY ]] && command -v wl-copy &> /dev/null; then
 		local copy_cmd=( wl-copy )
@@ -156,22 +191,6 @@ clip() {
 	echo "Copied $2 to clipboard. Will clear in $CLIP_TIME seconds."
 }
 
-qrcode() {
-	if [[ -n $DISPLAY || -n $WAYLAND_DISPLAY ]]; then
-		if type feh >/dev/null 2>&1; then
-			echo -n "$1" | qrencode --size 10 -o - | feh -x --title "pass: $2" -g +200+200 -
-			return
-		elif type gm >/dev/null 2>&1; then
-			echo -n "$1" | qrencode --size 10 -o - | gm display -title "pass: $2" -geometry +200+200 -
-			return
-		elif type display >/dev/null 2>&1; then
-			echo -n "$1" | qrencode --size 10 -o - | display -title "pass: $2" -geometry +200+200 -
-			return
-		fi
-	fi
-	echo -n "$1" | qrencode -t utf8
-}
-
 tmpdir() {
 	[[ -n $SECURE_TMPDIR ]] && return
 	local warn=1
@@ -199,13 +218,27 @@ tmpdir() {
 		}
 		trap shred_tmpfile EXIT
 	fi
-
 }
-GETOPT={{ if eq .chezmoi.os "darwin" }}"/opt/homebrew/opt/gnu-getopt/bin/getopt"{{ else }}"getopt"{{ end }}
+GETOPT="getopt"
 SHRED="shred -f -z"
-BASE64="base64"
+{{- end }}
 
-source "$(dirname "$0")/platform/$(uname | cut -d _ -f 1 | tr '[:upper:]' '[:lower:]').sh" 2>/dev/null # PLATFORM_FUNCTION_FILE
+qrcode() {
+	if [[ -n $DISPLAY || -n $WAYLAND_DISPLAY ]]; then
+		if type feh >/dev/null 2>&1; then
+			echo -n "$1" | qrencode --size 10 -o - | feh -x --title "pass: $2" -g +200+200 -
+			return
+		elif type gm >/dev/null 2>&1; then
+			echo -n "$1" | qrencode --size 10 -o - | gm display -title "pass: $2" -geometry +200+200 -
+			return
+		elif type display >/dev/null 2>&1; then
+			echo -n "$1" | qrencode --size 10 -o - | display -title "pass: $2" -geometry +200+200 -
+			return
+		fi
+	fi
+	echo -n "$1" | qrencode -t utf8
+}
+BASE64="base64"
 
 #
 # END platform definable

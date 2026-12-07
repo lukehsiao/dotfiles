@@ -87,6 +87,8 @@ brew install \
     chezmoi \
     just \
     rage
+git clone git@github.com:lukehsiao/passage.git ~/.passage/store
+age-plugin-yubikey --identity --slot 2 >> $HOME/.passage/identities
 chezmoi init git@github.com:lukehsiao/dotfiles.git
 # Awkwardly requires bootstrapping from a configured computer for passphrase...
 chezmoi apply
