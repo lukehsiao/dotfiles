@@ -1,0 +1,10 @@
+#!/bin/sh
+set -eu
+
+# mise keeps existing shims on disk until `mise reshim --force` runs.
+# Rebuilding shims here makes `settings.shims.exclude` changes take effect
+# during `chezmoi apply`.
+# config.toml: {{ include "private_dot_config/mise/config.toml.tmpl" | sha256sum }}
+if command -v mise >/dev/null 2>&1; then
+    mise reshim --force
+fi

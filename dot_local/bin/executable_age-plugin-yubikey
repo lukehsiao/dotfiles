@@ -2,14 +2,16 @@
 # rage resolves symlinks before it runs a plugin. That breaks mise's symlink
 # shim by invoking `/usr/bin/mise --age-plugin=...`. Run the mise binary
 # directly, and fall back to a system install if mise has not installed it yet.
-mise_bin="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/installs/age-plugin-yubikey/latest/age-plugin-yubikey"
-if [ -x "$mise_bin" ]; then
-    exec "$mise_bin" "$@"
-fi
-
-for fallback in /opt/homebrew/bin/age-plugin-yubikey /usr/local/bin/age-plugin-yubikey /usr/bin/age-plugin-yubikey; do
-    if [ -x "$fallback" ]; then
-        exec "$fallback" "$@"
+mise_installs="${MISE_DATA_DIR:-${XDG_DATA_HOME:-$HOME/.local/share}/mise}/installs"
+for candidate in \
+    "$mise_installs/age-plugin-yubikey/latest/age-plugin-yubikey" \
+    "$mise_installs/github-str4d-age-plugin-yubikey/latest/age-plugin-yubikey" \
+    /opt/homebrew/bin/age-plugin-yubikey \
+    /usr/local/bin/age-plugin-yubikey \
+    /usr/bin/age-plugin-yubikey
+do
+    if [ -x "$candidate" ]; then
+        exec "$candidate" "$@"
     fi
 done
 
