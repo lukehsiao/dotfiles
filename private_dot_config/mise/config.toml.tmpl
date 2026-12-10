@@ -1,8 +1,9 @@
 wrappers = { cargo = { command = "mbx", env = { MBX_CARGO_SHIM_MODE = "1" } } }
-# Dev tools that ship prebuilt binaries and release faster than distro
-# packaging. Anything the desktop or another package depends on stays in
-# pacman or Homebrew. A tool whose distro package shipped shell completions
-# also needs a regenerating stub in fish/completions.
+# Fast-moving dev tools, language servers, and packages missing from Arch extra
+# or Homebrew. Mature CLI utilities and desktop dependencies stay in pacman and
+# Homebrew, with Ubuntu copies in conf.d/ubuntu.toml. A tool whose distro
+# package shipped shell completions also needs a regenerating stub in
+# fish/completions.
 #
 # Tools carrying an `os` restriction publish no linux/arm64 release assets.
 # The restriction makes mise skip them on that platform instead of failing
@@ -11,19 +12,11 @@ wrappers = { cargo = { command = "mbx", env = { MBX_CARGO_SHIM_MODE = "1" } } }
 # Overrides distro packaging when it lags behind 0.6.0 post-quantum support.
 age-plugin-yubikey = "latest"
 atuin = "latest"
-bottom = "latest"
-choose = "latest"
-croc = "latest"
 d2 = "latest"
-delta = "latest"
-difftastic = "latest"
 dprint = "latest"
-duf = "latest"
-"github:bensadeh/tailspin" = "latest"
 "github:blopker/codebook" = "latest"
 "github:bram209/leptosfmt" = { version = "latest", os = ["macos", "linux/x64"] }
 "github:EmbarkStudios/cargo-deny" = "latest"
-"github:github/git-sizer" = "latest"
 "github:ifd3f/caligula" = "latest"
 "github:latex-lsp/texlab" = "latest"
 "github:leptos-rs/cargo-leptos" = "latest"
@@ -33,36 +26,23 @@ duf = "latest"
 "github:mfontanini/presenterm" = "latest"
 "github:mstange/samply" = "latest"
 "github:nextest-rs/nextest" = "latest"
-"github:o2sh/onefetch" = "latest"
 "github:obi1kenobi/cargo-semver-checks" = "latest"
 "github:pagefind/pagefind" = "latest"
 "github:pamburus/hl" = "latest"
 "github:pdfcpu/pdfcpu" = "latest"
 "github:RazrFalcon/svgcleaner" = { version = "latest", os = ["macos", "linux/x64"] }
 "github:rustwasm/wasm-bindgen" = "latest"
-"github:sharkdp/pastel" = "latest"
 "github:taiki-e/cargo-llvm-cov" = "latest"
 "github:tectonic-typesetting/tectonic" = "latest"
 "github:tekumara/typos-lsp" = "latest"
-"github:tummychow/git-absorb" = "latest"
 "github:vale-cli/vale-ls" = "latest"
-"github:wezm/git-grab" = { version = "latest", os = ["macos", "linux/x64"] }
-glow = "latest"
-gping = "latest"
 helm = "latest"
-hexyl = "latest"
-hyperfine = "latest"
 jactionlint = "latest"
-jaq = "latest"
 jj = "latest"
-jless = { version = "latest", os = ["macos", "linux/x64"] }
 k9s = "latest"
 kubectl = "latest"
-lychee = "latest"
 marksman = "latest"
 mr-boxington = "latest"
-oha = "latest"
-oxipng = "latest"
 pandoc = "latest"
 ruff = "latest"
 # mr_boxington makes mise run cargo through mbx. The `stable` channel keeps
@@ -70,19 +50,14 @@ ruff = "latest"
 # also gets the wasm target and rust-analyzer from `just _rust-core` and is
 # updated by `rustup update`. A dated `latest` would need its own copies.
 rust = { version = "stable", mr_boxington = true }
-sd = "latest"
+# Arch dynamically links shellcheck against ghc-libs and many Haskell packages.
 shellcheck = "latest"
-shfmt = "latest"
-tealdeer = "latest"
 tinymist = "latest"
 tombi = "latest"
 ty = "latest"
 typos = "latest"
 typst = "latest"
 vale = "latest"
-watchexec = "latest"
-xh = "latest"
-zola = "latest"
 
 # mise keeps the coding agents current through `auto_update`. They release
 # about once a day, and a new model can need a new client. mise's default

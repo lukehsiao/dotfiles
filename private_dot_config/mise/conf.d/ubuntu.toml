@@ -10,25 +10,56 @@
 # separates linux from macos, not Ubuntu from Arch.
 [tools]
 bat = "latest"
+bottom = "latest"
+# Use the cargo backend so cargo-binstall grabs official binaries when present
+# and falls back to building from crates.io when a GitHub release lacks assets.
+"cargo:watchexec-cli" = "latest"
 chezmoi = "latest"
+choose = "latest"
+croc = "latest"
+delta = "latest"
+difftastic = "latest"
 dua = "latest"
+duf = "latest"
 dust = "latest"
 eza = "latest"
 fastfetch = "latest"
 fd = "latest"
 fzf = "latest"
+"github:bensadeh/tailspin" = "latest"
+"github:github/git-sizer" = "latest"
+"github:o2sh/onefetch" = "latest"
+"github:sharkdp/pastel" = "latest"
 "github:str4d/rage" = "latest"
+"github:tummychow/git-absorb" = "latest"
+# No linux/arm64 release assets.
+"github:wezm/git-grab" = { version = "latest", os = ["linux/x64"] }
 git-lfs = "latest"
+glow = "latest"
+gping = "latest"
 helix = "latest"
 herdr = "latest"
+hexyl = "latest"
+hyperfine = "latest"
+jaq = "latest"
+# No linux/arm64 release assets.
+jless = { version = "latest", os = ["linux/x64"] }
 jq = "latest"
 just = "latest"
+lychee = "latest"
 # The vi/vim aliases and chezmoi's [merge] command both call nvim.
 neovim = "latest"
 numbat = "latest"
+oha = "latest"
+oxipng = "latest"
 ripgrep = "latest"
+sd = "latest"
+shfmt = "latest"
 starship = "latest"
+tealdeer = "latest"
 # tokei stopped attaching binaries to its releases, so this resolves to the
 # cargo backend and needs the rust toolchain from `just install-core`.
 tokei = "latest"
+xh = "latest"
+zola = "latest"
 zoxide = "latest"
