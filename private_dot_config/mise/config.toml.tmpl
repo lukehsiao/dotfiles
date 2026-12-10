@@ -12,8 +12,10 @@ wrappers = { cargo = { command = "mbx", env = { MBX_CARGO_SHIM_MODE = "1" } } }
 # Overrides distro packaging when it lags behind 0.6.0 post-quantum support.
 age-plugin-yubikey = "latest"
 atuin = "latest"
+aws-cli = "latest"
 d2 = "latest"
 dprint = "latest"
+gcloud = "latest"
 "github:blopker/codebook" = "latest"
 "github:bram209/leptosfmt" = { version = "latest", os = ["macos", "linux/x64"] }
 "github:EmbarkStudios/cargo-deny" = "latest"
@@ -43,6 +45,7 @@ k9s = "latest"
 kubectl = "latest"
 marksman = "latest"
 mr-boxington = "latest"
+opentofu = "latest"
 pandoc = "latest"
 ruff = "latest"
 # mr_boxington makes mise run cargo through mbx. The `stable` channel keeps
@@ -65,6 +68,7 @@ vale = "latest"
 # it to 0s. Omarchy packages these tools in its own repository and updates
 # them through `omarchy update`, so they render only on other platforms.
 {{- if ne .distro "omarchy" }}
+antigravity-cli = { version = "latest", auto_update = "4h", minimum_release_age = "0s" }
 claude = { version = "latest", auto_update = "4h", minimum_release_age = "0s" }
 codex = { version = "latest", auto_update = "4h", minimum_release_age = "0s" }
 gh = "latest"
