@@ -24,12 +24,6 @@ if test -f ~/.openai-api-key
     set -gx OPENAI_API_KEY (cat ~/.openai-api-key)
 end
 set -gx PASSAGE_AGE rage
-# Force curses pinentry over SSH so rage does not open a desktop dialog when
-# Wayland or X11 variables linger in an attached multiplexer session. Keep the
-# default locally so TUI apps like aerc do not clash with pinentry-curses.
-if set -q SSH_CONNECTION; and type -q pinentry-curses
-    set -gx PINENTRY_PROGRAM (command -s pinentry-curses)
-end
 set -gx ZSTD_CLEVEL 19
 if test (uname) = Darwin
     set -gx ZSTD_NBTHREADS (math (sysctl -n hw.logicalcpu) / 2)

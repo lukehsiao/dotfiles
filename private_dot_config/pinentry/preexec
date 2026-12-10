@@ -1,0 +1,55 @@
+# shellcheck shell=bash
+# Arch's /usr/bin/pinentry sources this file before backend selection.
+# Default to terminal pinentry so remote sessions and multiplexers never hang
+# on an unseen desktop dialog. Allow GUI pinentry only for aerc on a live,
+# unlocked local desktop so background pass calls do not clash with its TUI.
+
+_pinentry_allow_gui() {
+    [[ -z "${SSH_CONNECTION:-}${SSH_CLIENT:-}${SSH_TTY:-}${MOSH_CONNECTION:-}" ]] || return 1
+    [[ -z "${REX_BLOCK:-}${TMUX:-}${HERDR_ENV:-}${HERDR_PANE_ID:-}${HERDR_SESSION:-}" ]] || return 1
+    case "${TERM_PROGRAM:-}" in
+        rex|herdr|tmux) return 1 ;;
+    esac
+
+    local pgrep_rc=0
+    pgrep -xu "$UID" hyprlock >/dev/null 2>&1 || pgrep_rc=$?
+    (( pgrep_rc == 1 )) || return 1
+
+    local has_display=0
+    if [[ -n "${WAYLAND_DISPLAY:-}" ]]; then
+        local wl_sock="$WAYLAND_DISPLAY"
+        [[ "$wl_sock" == /* ]] || wl_sock="${XDG_RUNTIME_DIR:-/run/user/$UID}/$wl_sock"
+        [[ -S "$wl_sock" ]] && has_display=1
+    fi
+    if (( ! has_display )) && [[ "${DISPLAY:-}" =~ ^:([0-9]+)(\.[0-9]+)?$ ]]; then
+        [[ -S "/tmp/.X11-unix/X${BASH_REMATCH[1]}" ]] && has_display=1
+    fi
+    (( has_display )) || return 1
+
+    local pid="$PPID" comm line ppid
+    while [[ -n "$pid" && "$pid" -gt 1 ]]; do
+        [[ -r "/proc/$pid/comm" && -r "/proc/$pid/status" ]] || break
+        IFS= read -r comm < "/proc/$pid/comm"
+        [[ "$comm" == "aerc" ]] && return 0
+
+        ppid=""
+        while IFS= read -r line; do
+            case "$line" in
+                PPid:*)
+                    ppid="${line#PPid:}"
+                    ppid="${ppid//[[:space:]]/}"
+                    break
+                    ;;
+            esac
+        done < "/proc/$pid/status"
+        [[ -n "$ppid" && "$ppid" != "$pid" ]] || break
+        pid="$ppid"
+    done
+
+    return 1
+}
+
+if ! _pinentry_allow_gui; then
+    unset DISPLAY WAYLAND_DISPLAY XDG_SESSION_TYPE
+fi
+unset -f _pinentry_allow_gui

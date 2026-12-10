@@ -22,6 +22,7 @@ Library
 .config/helix/themes/omarchy.toml
 .config/k9s/skins/omarchy.yaml
 .config/mimeapps.list
+.config/pinentry
 .config/systemd
 .config/display-switch
 .local/share/applications
