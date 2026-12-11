@@ -16,6 +16,7 @@ Library
 {{- end }}
 
 {{- if ne .distro "omarchy" }}
+.config/ddcutil
 .config/hypr
 .config/omarchy
 .config/aerc/stylesets/omarchy
@@ -25,6 +26,7 @@ Library
 .config/pinentry
 .config/systemd
 .config/display-switch
+.local/bin/hypr-brightness
 .local/share/applications
 .local/state/omarchy
 {{- end }}

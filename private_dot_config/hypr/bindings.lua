@@ -19,6 +19,15 @@ o.rebind("SUPER + SHIFT + C", "Calendar", { webapp = "https://calendar.google.co
 o.rebind("SUPER + SHIFT + E", "Email", { tui = "aerc" })
 o.rebind("SUPER + SHIFT + T", "Activity", { tui = "btm" })
 
+-- Cache and coalesce DDC brightness updates instead of running getvcp and
+-- dropping overlapping repeats on every keypress.
+o.rebind("XF86MonBrightnessUp", "Brightness up", "$HOME/.local/bin/hypr-brightness +5%", { locked = true, repeating = true })
+o.rebind("XF86MonBrightnessDown", "Brightness down", "$HOME/.local/bin/hypr-brightness 5%-", { locked = true, repeating = true })
+o.rebind("SHIFT + XF86MonBrightnessUp", "Brightness maximum", "$HOME/.local/bin/hypr-brightness 100%", { locked = true, repeating = true })
+o.rebind("SHIFT + XF86MonBrightnessDown", "Brightness minimum", "$HOME/.local/bin/hypr-brightness 1%", { locked = true, repeating = true })
+o.rebind("ALT + XF86MonBrightnessUp", "Brightness up precise", "$HOME/.local/bin/hypr-brightness +1%", { locked = true, repeating = true })
+o.rebind("ALT + XF86MonBrightnessDown", "Brightness down precise", "$HOME/.local/bin/hypr-brightness 1%-", { locked = true, repeating = true })
+
 -- flea --default: begin. Written by `flea --default`; `flea --default off` removes the block whole.
 hl.unbind("SUPER + SHIFT + F")
 o.bind("SUPER + SHIFT + F", "File manager", { launch = 'flea --gui' })

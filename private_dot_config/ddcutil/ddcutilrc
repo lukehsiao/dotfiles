@@ -1,0 +1,3 @@
+# Measured on ASUS PA32QCV (DP-1): 0.3 avoids retries and cuts getvcp from 146-339ms to 47-49ms.
+[global]
+options: --disable-dynamic-sleep --sleep-multiplier 0.3

@@ -1,0 +1,321 @@
+#!/usr/bin/env bash
+
+# Adjust external DDC/CI display brightness with cached state and coalesced
+# writes so brightness keys react fast and keep rapid presses.
+# Non-DDC displays fall back to omarchy-brightness-display.
+
+set -euo pipefail
+shopt -s inherit_errexit
+
+step="${1:-}"
+[[ -n $step ]] || exit 1
+
+fallback() {
+  exec omarchy-brightness-display "$step"
+}
+
+step_kind=""
+step_val=0
+if [[ $step =~ ^([0-9]+)%$ ]]; then
+  step_kind="abs"
+  step_val=$(( 10#${BASH_REMATCH[1]} ))
+elif [[ $step =~ ^\+([0-9]+)%$ ]]; then
+  step_kind="inc"
+  step_val=$(( 10#${BASH_REMATCH[1]} ))
+elif [[ $step =~ ^([0-9]+)%-$ ]]; then
+  step_kind="dec"
+  step_val=$(( 10#${BASH_REMATCH[1]} ))
+else
+  fallback
+fi
+
+# Read fields on separate lines so an empty make or model never shifts fields.
+monitors_json=$(hyprctl monitors -j 2>/dev/null) || fallback
+monitor_text=$(
+  jq -r 'first(.[] | select(.focused == true)) | (.name // ""), (.make // ""), (.model // "")' \
+    <<<"$monitors_json" 2>/dev/null
+) || fallback
+mapfile -t monitor_fields <<<"$monitor_text"
+
+monitor="${monitor_fields[0]:-}"
+make="${monitor_fields[1]:-}"
+model="${monitor_fields[2]:-}"
+[[ -n $monitor ]] || fallback
+
+# Built-in panels and Apple displays use kernel backlight or HID, not DDC.
+if [[ $monitor =~ ^(eDP|LVDS|DSI)- ]]; then
+  fallback
+fi
+if [[ $make == "Apple Computer Inc" && $model =~ StudioDisplay|ProDisplayXDR|Studio\ XDR ]]; then
+  fallback
+fi
+
+# Respect platforms whose display driver registers no DDC channel.
+displays_conf=/usr/share/omarchy-platform/displays.conf
+if [[ -r $displays_conf ]]; then
+  while IFS=$' \t\r' read -r directive argument || [[ -n $directive ]]; do
+    if [[ $directive == "ddc-require-connector-ddc" && -z $argument ]]; then
+      compgen -G "/sys/class/drm/card*-$monitor/ddc" >/dev/null || fallback
+      break
+    fi
+  done <"$displays_conf"
+fi
+
+# MCCS VCP code 0x10 controls display luminance (brightness).
+vcp_brightness=10
+# Re-read monitor brightness after 30s idle to catch OSD, panel, or hotplug changes.
+cache_ttl_sec=30
+# DDC/CI requires 50ms between Set VCP writes; <=10ms drops writes on PA32QCV.
+min_write_gap_ms=50
+# Skip re-probing a non-DDC external monitor for 60s (matches omarchy-brightness-display-ddc).
+unavailable_ttl_sec=60
+
+state_dir="${XDG_RUNTIME_DIR:-/tmp}/hypr-brightness"
+mkdir -p "$state_dir"
+safe_name="${monitor//[^[:alnum:]_.-]/_}"
+state_file="$state_dir/$safe_name.state"
+state_lock="$state_dir/$safe_name.state.lock"
+writer_lock="$state_dir/$safe_name.writer.lock"
+
+now_ms() {
+  local t="${EPOCHREALTIME/./}"
+  printf '%s' "${t%???}"
+}
+
+# Reset all state fields before reading so a missing or corrupt file never leaves stale values.
+read_state() {
+  s_kind=""
+  s_bus=""
+  s_max=""
+  s_target=""
+  s_sent=""
+  s_updated=0
+  s_last_ms=0
+  s_unavail_sec=0
+
+  [[ -r $state_file ]] || return 1
+
+  local kind f1 f2 f3 f4 f5 f6
+  read -r kind f1 f2 f3 f4 f5 f6 <"$state_file" || return 1
+
+  if [[ $kind == "unavailable" && $f1 =~ ^[0-9]+$ ]]; then
+    s_kind="unavailable"
+    s_unavail_sec=$f1
+    return 0
+  fi
+
+  if [[ $kind == "ok" \
+     && $f1 =~ ^[0-9]+$ \
+     && $f2 =~ ^[0-9]+$ && $f2 -gt 0 \
+     && $f3 =~ ^[0-9]+$ \
+     && $f4 =~ ^-?[0-9]+$ \
+     && $f5 =~ ^[0-9]+$ \
+     && $f6 =~ ^[0-9]+$ ]]; then
+    s_kind="ok"
+    s_bus=$f1
+    s_max=$f2
+    s_target=$f3
+    s_sent=$f4
+    s_updated=$f5
+    s_last_ms=$f6
+    return 0
+  fi
+
+  return 1
+}
+
+write_state() {
+  local tmp="$state_file.tmp.$$"
+  printf '%s\n' "$1" >"$tmp"
+  mv -f "$tmp" "$state_file"
+}
+
+detect_bus() {
+  # Capture ddcutil output first so early awk exit cannot trigger SIGPIPE under pipefail.
+  local out
+  out=$(ddcutil --skip-ddc-checks detect --brief 2>/dev/null) || return 1
+  awk -v monitor="$monitor" '
+    /I2C bus:/ {
+      bus = $NF
+      sub(/^.*\/i2c-/, "", bus)
+    }
+
+    /DRM connector:/ {
+      connector = $NF
+      sub(/^card[0-9]+-/, "", connector)
+      if (connector == monitor && bus != "") {
+        print bus
+        exit
+      }
+      bus = ""
+    }
+  ' <<<"$out"
+}
+
+read_vcp() {
+  local bus="$1" out
+  out=$(ddcutil --bus "$bus" --skip-ddc-checks getvcp "$vcp_brightness" --brief 2>/dev/null) || return 1
+  awk -v code="$vcp_brightness" '
+    $1 == "VCP" && toupper($2) == toupper(code) && $3 == "C" && $4 ~ /^[0-9]+$/ && $5 ~ /^[0-9]+$/ && $5 > 0 {
+      print $4, $5
+      found = 1
+      exit
+    }
+
+    END { exit !found }
+  ' <<<"$out"
+}
+
+compute_target() {
+  local current="$1" target=0
+  case "$step_kind" in
+    abs)
+      target=$step_val
+      ;;
+    inc)
+      # Use 1% steps below 5% to match omarchy-brightness-display-ddc.
+      if (( step_val == 5 && current < 5 )); then
+        target=$(( current + 1 ))
+      else
+        target=$(( current + step_val ))
+      fi
+      ;;
+    dec)
+      if (( step_val == 5 && current <= 5 )); then
+        target=$(( current - 1 ))
+      else
+        target=$(( current - step_val ))
+      fi
+      ;;
+    *)
+      return 1
+      ;;
+  esac
+
+  (( target < 1 )) && target=1
+  (( target > 100 )) && target=100
+  printf '%s' "$target"
+}
+
+exec {state_fd}>"$state_lock"
+flock "$state_fd"
+
+read_state || true
+now=$EPOCHSECONDS
+
+if [[ $s_kind == "unavailable" ]]; then
+  if (( now - s_unavail_sec < unavailable_ttl_sec )); then
+    flock -u "$state_fd"
+    fallback
+  fi
+  s_kind=""
+fi
+
+had_valid_cache=0
+need_read=0
+if [[ $s_kind == "ok" ]]; then
+  had_valid_cache=1
+  if (( now - s_updated > cache_ttl_sec )); then
+    need_read=1
+  fi
+else
+  need_read=1
+fi
+
+if (( need_read )); then
+  bus="$s_bus"
+  if [[ ! $bus =~ ^[0-9]+$ ]]; then
+    bus=$(detect_bus) || bus=""
+    if [[ ! $bus =~ ^[0-9]+$ ]]; then
+      write_state "unavailable $now"
+      flock -u "$state_fd"
+      fallback
+    fi
+  fi
+
+  vcp_out=$(read_vcp "$bus") || vcp_out=""
+  if [[ -n $vcp_out ]] && read -r raw_cur raw_max <<<"$vcp_out"; then
+    s_bus=$bus
+    s_max=$raw_max
+    s_target=$(( (raw_cur * 100 + s_max / 2) / s_max ))
+    s_sent=$s_target
+    s_last_ms=0
+  else
+    # A bus that answered before may have shifted on hotplug; otherwise cache unavailable.
+    if (( had_valid_cache )); then
+      rm -f "$state_file"
+    else
+      write_state "unavailable $now"
+    fi
+    flock -u "$state_fd"
+    fallback
+  fi
+fi
+
+target=$(compute_target "$s_target")
+# Force an I2C write on explicit absolute jumps even if target matches the cached value.
+sent="$s_sent"
+[[ $step_kind == "abs" ]] && sent=-1
+now=$EPOCHSECONDS
+write_state "ok $s_bus $s_max $target $sent $now $s_last_ms"
+
+# Update the OSD while holding state_lock so rapid presses render in order.
+omarchy-osd -i brightness -p "$target" >/dev/null 2>&1 || true
+
+flock -u "$state_fd"
+
+exec {writer_fd}>"$writer_lock"
+flock -n "$writer_fd" || exit 0
+
+while :; do
+  flock "$state_fd"
+  if ! read_state || [[ $s_kind != "ok" ]] || (( s_target == s_sent )); then
+    # Unlock writer_lock inside state_lock so no keypress can miss our exit.
+    flock -u "$writer_fd"
+    flock -u "$state_fd"
+    exit 0
+  fi
+  cur_bus=$s_bus
+  cur_max=$s_max
+  cur_target=$s_target
+  cur_last_ms=$s_last_ms
+  flock -u "$state_fd"
+
+  # Pace successive writes by 50ms without delaying the first write or OSD.
+  now_t=$(now_ms)
+  if (( cur_last_ms > 0 )); then
+    elapsed=$(( now_t - cur_last_ms ))
+    if (( elapsed >= 0 && elapsed < min_write_gap_ms )); then
+      wait_ms=$(( min_write_gap_ms - elapsed ))
+      sleep "$(printf '0.%03d' "$wait_ms")"
+
+      # Re-read state after waiting to send the latest coalesced target.
+      flock "$state_fd"
+      if ! read_state || [[ $s_kind != "ok" ]] || (( s_target == s_sent )); then
+        flock -u "$state_fd"
+        continue
+      fi
+      cur_bus=$s_bus
+      cur_max=$s_max
+      cur_target=$s_target
+      flock -u "$state_fd"
+    fi
+  fi
+
+  raw_target=$(( (cur_target * cur_max + 50) / 100 ))
+  if ddcutil --bus "$cur_bus" --skip-ddc-checks --noverify --lazy-sleep setvcp "$vcp_brightness" "$raw_target" >/dev/null 2>&1; then
+    done_ms=$(now_ms)
+
+    flock "$state_fd"
+    if read_state && [[ $s_kind == "ok" ]]; then
+      write_state "ok $s_bus $s_max $s_target $cur_target $s_updated $done_ms"
+    fi
+    flock -u "$state_fd"
+  else
+    flock "$state_fd"
+    rm -f "$state_file"
+    flock -u "$writer_fd"
+    flock -u "$state_fd"
+    exit 1
+  fi
+done
