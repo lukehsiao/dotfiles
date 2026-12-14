@@ -1,20 +1,22 @@
 ---
 name: conventional-pr-review
 description: >
-  Reviews one GitHub pull request in an isolated workspace and writes a markdown report of Conventional Comments anchored to file:line, with code sketches.
+  Reviews one GitHub pull request in an isolated workspace, posts Conventional Comments directly to GitHub (signed "LLM, on behalf of Luke"), and polls for updates until no blockers remain and the PR is approved.
   Use when asked to review a PR by number, `owner/repo#N`, or URL, or to "write review comments" or "do a code review" of a PR.
-  Language- and test-specific checks are delegated to companion skills such as review-rust and hegel-review.
+  Pass `report-only` to write only the local markdown report without posting.
 ---
 
 # Conventional PR Review
 
-Produce a rigorous, evidence-backed review of one pull request as a markdown report of [Conventional Comments](https://conventionalcomments.org/), each anchored to the exact file and line where it would be posted on GitHub.
+Produce a rigorous, evidence-backed review of one pull request as [Conventional Comments](https://conventionalcomments.org/), save the markdown report locally, post the review directly to GitHub (signed `LLM, on behalf of Luke`), and poll until blockers are resolved and the PR is approved.
 
 ## Inputs
 
 - PR reference: number, `owner/repo#N`, or URL.
   Required.
 - Output path: default `/tmp/pr-<N>-review.md`.
+- Mode: default posts to GitHub and loops until approved.
+  Pass `report-only` (or ask not to post) to stop after writing the local report.
 
 ## Workflow
 
@@ -33,14 +35,15 @@ Produce a rigorous, evidence-backed review of one pull request as a markdown rep
      A missing glossary or ADR is not a finding.
 2. **Isolate the checkout.**
    Never disturb the user's working copy.
+   Pass `--no-pager` to every `jj` command so non-interactive shells never hang on a pager.
    - Read the PR's refs first: `gh pr view <N> --json headRefName,headRefOid,baseRefOid,isCrossRepository,headRepository,headRepositoryOwner`.
-   - Same-repo PR: `jj git fetch --remote origin --branch <headRefName>`.
-   - Fork PR (`isCrossRepository: true`): the head is not a branch on origin, so add the fork as a remote first: `jj git remote add pr-<N> https://github.com/<headRepositoryOwner.login>/<headRepository.name>`, then `jj git fetch --remote pr-<N> --branch <headRefName>`.
-   - Either way, take the workspace from the fetched commit: `jj workspace add --name pr-<N> -r <headRefOid> /tmp/pr-<N>`.
+   - Same-repo PR: `jj --no-pager git fetch --remote origin --branch <headRefName>`.
+   - Fork PR (`isCrossRepository: true`): the head is not a branch on origin, so add the fork as a remote first: `jj --no-pager git remote add pr-<N> https://github.com/<headRepositoryOwner.login>/<headRepository.name>`, then `jj --no-pager git fetch --remote pr-<N> --branch <headRefName>`.
+   - Either way, take the workspace from the fetched commit: `jj --no-pager workspace add --name pr-<N> -r <headRefOid> /tmp/pr-<N>`.
    - Run every later command with `/tmp/pr-<N>` as the working directory.
    - Record `baseRefOid` and `headRefOid` in the report header.
 3. **Map the change before judging it.**
-   Read the PR metadata (`gh pr view <N>`), the spec (the PR body plus each issue in `gh pr view <N> --json closingIssuesReferences`), the full diff (`gh pr diff <N>`, or `jj diff --from 'fork_point(<baseRefOid> | <headRefOid>)' --to <headRefOid>` to match GitHub's merge-base diff), every changed file in full at head, and the immediate callers and callees of changed symbols (LSP references when available, otherwise grep).
+   Read the PR metadata (`gh pr view <N>`), the spec (the PR body plus each issue in `gh pr view <N> --json closingIssuesReferences`), the full merge-base diff (`gh pr diff <N>`), every changed file in full at head, and the immediate callers and callees of changed symbols (LSP references when available, otherwise grep).
    For large PRs, delegate parallel per-area slices to subagents.
    Hand each the full comment format below, the spec, the design pass questions from step 6, and the companion skills chosen in step 1, which each subagent loads itself.
    Each subagent returns its slice's Design pass rows; merge them, then check locality across slices, since a rule split across two slices is invisible to both.
@@ -70,7 +73,14 @@ Produce a rigorous, evidence-backed review of one pull request as a markdown rep
    When a design choice produced the finding, the comment names that choice as the root cause and gives the **symptom** as its evidence.
    The pass is done when every module has an answer to every question.
 7. **Write the report** (format below), then run the self-check.
-8. Leave the workspace in place; give the user its path and the cleanup commands (`jj workspace forget pr-<N> && rm -rf /tmp/pr-<N>`, plus `jj git remote remove pr-<N>` for a fork PR).
+8. **Post to GitHub and loop until approved** (skip only in `report-only` mode).
+   Read [`GITHUB-LOOP.md`](GITHUB-LOOP.md) for the exact `gh api` review payload, compact GraphQL poll query, thread resolution mutation, and `jj` rebase refresh.
+   - Sign the review body and every inline comment with `LLM, on behalf of Luke` (no em dash).
+   - Zero blocking issues: submit an `APPROVE` review and stop.
+   - Any blocking issue: submit a `COMMENT` review with inline comments anchored inside diff hunks, then start a recurring poller (`schedule`, `*/3 * * * *`, `IsDaemon: false`).
+   - On each update: fetch new commits into `/tmp/pr-<N>`, re-review the updated diff and re-run gates/probes, resolve threads addressed by the update (or non-blocking threads explicitly deferred by the author), post any new comments signed `LLM, on behalf of Luke`, and approve plus cancel the poller once zero blockers remain.
+   - Done when the PR is approved (or merged/closed) and the poller is cancelled.
+9. Leave the workspace in place; give the user its path and the cleanup commands (`jj workspace forget pr-<N> && rm -rf /tmp/pr-<N>`, plus `jj git remote remove pr-<N>` for a fork PR).
 
 ## Review Lenses (priority order)
 
@@ -164,3 +174,4 @@ Rules:
 - [ ] Every skill under Skills applied names the output it produced, or `no finding`.
 - [ ] Gates recorded with real output.
 - [ ] Throwaway probes removed from the workspace.
+- [ ] When posting to GitHub, every inline comment sits inside a diff hunk (or moves to the review body) and is signed `LLM, on behalf of Luke`.
