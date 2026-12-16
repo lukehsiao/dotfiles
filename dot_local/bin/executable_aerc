@@ -1,0 +1,21 @@
+#!/bin/sh
+# Use pinentry-mac for background pass/rage calls inside aerc on a local macOS
+# desktop so pinentry-curses does not fight aerc's TUI for /dev/tty.
+if [ -z "${PINENTRY_PROGRAM:-}" ] \
+    && [ -z "${SSH_CONNECTION:-}${SSH_CLIENT:-}${SSH_TTY:-}${MOSH_CONNECTION:-}" ]; then
+    for candidate in /opt/homebrew/bin/pinentry-mac /usr/local/bin/pinentry-mac; do
+        if [ -x "$candidate" ]; then
+            export PINENTRY_PROGRAM="$candidate"
+            break
+        fi
+    done
+fi
+
+for candidate in /opt/homebrew/bin/aerc /usr/local/bin/aerc; do
+    if [ -x "$candidate" ]; then
+        exec "$candidate" "$@"
+    fi
+done
+
+echo "aerc: not found" >&2
+exit 127

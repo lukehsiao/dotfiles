@@ -9,6 +9,7 @@ README.md
 
 {{- if ne .distro "macos" }}
 Library
+.local/bin/aerc
 {{- end }}
 
 {{- if eq .distro "omarchy" }}
