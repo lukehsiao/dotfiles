@@ -14,6 +14,10 @@
 .atuin/bin
 .atuin/bin/**
 
+# Upstream mattpocock/skills removed this orphaned file from the teach skill.
+# The skills directory is not exact_, so unmanaging the file leaves it behind.
+.agents/skills/teach/GLOSSARY-FORMAT.md
+
 {{- if eq .distro "omarchy" }}
 .config/hypr/bindings.conf
 .config/hypr/input.conf
