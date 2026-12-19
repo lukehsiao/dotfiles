@@ -35,6 +35,7 @@ Library
 {{- if eq .distro "ubuntu" }}
 # None of this renders on a machine only ever reached over SSH.
 .config/ghostty
+.config/herdr-app
 .config/xdg-terminals.list
 .local/share/fonts
 {{- else }}

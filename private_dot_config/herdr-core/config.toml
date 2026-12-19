@@ -1,0 +1,2 @@
+# Run fish in new terminals and recovery shells so layout functions are on PATH.
+shell = ["fish"]

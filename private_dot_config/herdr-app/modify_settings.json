@@ -1,0 +1,7 @@
+{{- /* chezmoi:modify-template */ -}}
+{{- $current := dict -}}
+{{- if (trim .chezmoi.stdin) -}}
+{{-   $current = fromJson .chezmoi.stdin -}}
+{{- end -}}
+{{- $desired := dict "pane_scrollbars" false -}}
+{{- mergeOverwrite $current $desired | toPrettyJson -}}
