@@ -3,5 +3,20 @@
 {{- if (trim .chezmoi.stdin) -}}
 {{-   $current = fromJson .chezmoi.stdin -}}
 {{- end -}}
-{{- $desired := dict "pane_scrollbars" false -}}
-{{- mergeOverwrite $current $desired | toPrettyJson -}}
+{{- $desired := dict
+  "font" "Berkeley Mono Variable"
+  "font_ligatures" true
+  "font_weight" 400
+  "pane_scrollbars" false
+-}}
+{{- $changed := false -}}
+{{- range $k, $v := $desired -}}
+{{-   if or (not (hasKey $current $k)) (ne (toJson (index $current $k)) (toJson $v)) -}}
+{{-     $changed = true -}}
+{{-   end -}}
+{{- end -}}
+{{- if $changed -}}
+{{-   mergeOverwrite $current $desired | toPrettyJson -}}
+{{- else -}}
+{{-   .chezmoi.stdin -}}
+{{- end -}}
