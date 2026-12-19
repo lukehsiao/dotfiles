@@ -77,6 +77,7 @@
     "ctrl-space": "mod.open:tmux-prefix"
   },
   "terminal": {
+    "ctrl-[": { "command": "terminal.send_key", "args": { "keys": "escape" } },
     "ctrl-backspace": "send:\u0017",
     "ctrl-left": "send:\u001bb",
     "ctrl-right": "send:\u001bf",
