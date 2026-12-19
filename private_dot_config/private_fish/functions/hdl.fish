@@ -9,32 +9,33 @@ function hdl --description 'Herdr dev layout: editor, agent, terminal'
         echo $usage >&2
         return 1
     end
-    if not set -q HERDR_PANE_ID
-        echo "You must start herdr to use hdl." >&2
-        return 1
-    end
+
+    set -l ctx (_herdr_context hdl); or return 1
+    set -l tab_id $ctx[2]
+    set -l editor_pane $ctx[3]
+    set -l width_px $ctx[4]
+    set -l height_px $ctx[5]
+    set -l is_active $ctx[6]
 
     set -l agent (_resolve_agent $argv[1]); or return 1
 
     set -l current_dir $PWD
 
-    # HERDR_PANE_ID identifies the pane we run in and stays stable even if
-    # the focused pane changes while the layout is being built.
-    set -l editor_pane $HERDR_PANE_ID
+    herdr-app do tab.rename (jq -nc --arg id $tab_id --arg name (path basename $current_dir) '{id: $id, name: $name}') >/dev/null
 
-    herdr tab rename $HERDR_TAB_ID (path basename $current_dir) >/dev/null
+    # Leave 15% of the tab height for the bottom terminal strip.
+    _herdr_split $editor_pane down 0.85 $current_dir '' $height_px >/dev/null
 
-    # Terminal strip along the bottom 15%, leaving most height for the editor
-    _herdr_split $editor_pane down 0.85 $current_dir >/dev/null
-
-    # Agent column on the right 30%, wide enough for agent output
-    set -l agent_pane (_herdr_split $editor_pane right 0.7 $current_dir)
+    # Leave 30% of the tab width for the right agent column.
+    set -l agent_pane (_herdr_split $editor_pane right 0.7 $current_dir "$agent" $width_px)
 
     if test -n "$argv[2]"
-        set -l agent2_pane (_herdr_split $agent_pane down 0.5 $current_dir)
-        herdr pane run $agent2_pane "$argv[2]" >/dev/null
+        _herdr_split $agent_pane down 0.5 $current_dir "$argv[2]" >/dev/null
     end
 
-    herdr pane run $agent_pane "$agent" >/dev/null
-    herdr pane run $editor_pane "$EDITOR ." >/dev/null
+    if test "$is_active" = true
+        herdr-app do pane.focus (jq -nc --arg pane $editor_pane '{pane: $pane}') >/dev/null
+    end
+
+    eval "$EDITOR ."
 end

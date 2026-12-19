@@ -111,7 +111,7 @@ alias vi="nvim"
 alias vim="nvim"
 
 alias t="tmux attach || tmux new -s Work"
-alias h="herdr"
+alias h="herdr-app"
 alias i="tdl"
 
 alias ls="eza -lh --group-directories-first --icons=auto"
