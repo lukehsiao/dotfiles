@@ -19,6 +19,9 @@ o.rebind("SUPER + SHIFT + C", "Calendar", { webapp = "https://calendar.google.co
 o.rebind("SUPER + SHIFT + E", "Email", { tui = "aerc" })
 o.rebind("SUPER + SHIFT + T", "Activity", { tui = "btm" })
 
+-- Launch or focus the Herdr desktop app instead of Omarchy's herdr TUI wrapper.
+o.rebind("SUPER + CTRL + RETURN", "Herdr", { launch = "herdr-app", focus = "^herdr-app$" })
+
 -- Cache and coalesce DDC brightness updates instead of running getvcp and
 -- dropping overlapping repeats on every keypress.
 o.rebind("XF86MonBrightnessUp", "Brightness up", "$HOME/.local/bin/hypr-brightness +5%", { locked = true, repeating = true })
