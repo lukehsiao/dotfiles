@@ -53,3 +53,13 @@ if ! _pinentry_allow_gui; then
     unset DISPLAY WAYLAND_DISPLAY XDG_SESSION_TYPE
 fi
 unset -f _pinentry_allow_gui
+
+# pinentry-curses ignores LC_ALL, LC_CTYPE, and LANG environment variables.
+# Callers like rage's pinentry crate do not send OPTION lc-ctype, which makes
+# pinentry-curses warn on every prompt. Prepend --lc-ctype as a default so
+# later caller flags or Assuan OPTION lc-ctype still win.
+_pinentry_lc_ctype="${LC_ALL:-${LC_CTYPE:-${LANG:-}}}"
+if [[ -n "$_pinentry_lc_ctype" ]]; then
+    set -- --lc-ctype "$_pinentry_lc_ctype" "$@"
+fi
+unset _pinentry_lc_ctype
