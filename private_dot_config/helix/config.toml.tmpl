@@ -1,6 +1,9 @@
 theme = "{{ if eq .distro "omarchy" }}omarchy{{ else }}catppuccin_mocha{{ end }}"
 
 [editor]
+# Use OSC 52 so yanks reach the attached terminal clipboard even when a remote
+# herdr-core session exposes a desktop display server or macOS pasteboard.
+clipboard-provider = "termcode"
 completion-timeout = 25
 end-of-line-diagnostics = "hint"
 color-modes = true
