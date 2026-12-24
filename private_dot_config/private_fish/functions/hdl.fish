@@ -10,31 +10,24 @@ function hdl --description 'Herdr dev layout: editor, agent, terminal'
         return 1
     end
 
-    set -l ctx (_herdr_context hdl); or return 1
+    set -l ctx (_herdr context hdl); or return 1
     set -l tab_id $ctx[2]
     set -l editor_pane $ctx[3]
-    set -l width_px $ctx[4]
-    set -l height_px $ctx[5]
-    set -l is_active $ctx[6]
 
     set -l agent (_resolve_agent $argv[1]); or return 1
 
     set -l current_dir $PWD
 
-    herdr-app do tab.rename (jq -nc --arg id $tab_id --arg name (path basename $current_dir) '{id: $id, name: $name}') >/dev/null
+    _herdr rename tab $tab_id (path basename $current_dir); or return 1
 
     # Leave 15% of the tab height for the bottom terminal strip.
-    _herdr_split $editor_pane down 0.85 $current_dir '' $height_px >/dev/null
+    _herdr split $editor_pane down 0.85 $current_dir >/dev/null; or return 1
 
     # Leave 30% of the tab width for the right agent column.
-    set -l agent_pane (_herdr_split $editor_pane right 0.7 $current_dir "$agent" $width_px)
+    set -l agent_pane (_herdr split $editor_pane right 0.7 $current_dir "$agent"); or return 1
 
     if test -n "$argv[2]"
-        _herdr_split $agent_pane down 0.5 $current_dir "$argv[2]" >/dev/null
-    end
-
-    if test "$is_active" = true
-        herdr-app do pane.focus (jq -nc --arg pane $editor_pane '{pane: $pane}') >/dev/null
+        _herdr split $agent_pane down 0.5 $current_dir "$argv[2]" >/dev/null; or return 1
     end
 
     eval "$EDITOR ."

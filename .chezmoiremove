@@ -18,6 +18,11 @@
 # The skills directory is not exact_, so unmanaging the file leaves it behind.
 .agents/skills/teach/GLOSSARY-FORMAT.md
 
+# The functions directory is not exact_, so deleting these files from the
+# source leaves them behind.
+.config/fish/functions/_herdr_context.fish
+.config/fish/functions/_herdr_split.fish
+
 {{- if eq .distro "omarchy" }}
 .config/hypr/bindings.conf
 .config/hypr/input.conf

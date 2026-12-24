@@ -10,26 +10,21 @@ function hds --description 'Herdr dev square: editor, diff watch, terminal, agen
         return 1
     end
 
-    set -l ctx (_herdr_context hds); or return 1
+    set -l ctx (_herdr context hds); or return 1
     set -l tab_id $ctx[2]
     set -l editor_pane $ctx[3]
-    set -l is_active $ctx[6]
 
     set -l agent (_resolve_agent $argv[1]); or return 1
 
     set -l current_dir $PWD
 
-    herdr-app do tab.rename (jq -nc --arg id $tab_id --arg name (path basename $current_dir) '{id: $id, name: $name}') >/dev/null
+    _herdr rename tab $tab_id (path basename $current_dir); or return 1
 
     # Even four-way square: editor top left, diff watch top right,
     # terminal bottom left, agent bottom right.
-    set -l terminal_pane (_herdr_split $editor_pane down 0.5 $current_dir)
-    _herdr_split $editor_pane right 0.5 $current_dir "hunk diff 'trunk()..@' --watch" >/dev/null
-    _herdr_split $terminal_pane right 0.5 $current_dir "$agent" >/dev/null
-
-    if test "$is_active" = true
-        herdr-app do pane.focus (jq -nc --arg pane $editor_pane '{pane: $pane}') >/dev/null
-    end
+    set -l terminal_pane (_herdr split $editor_pane down 0.5 $current_dir); or return 1
+    _herdr split $editor_pane right 0.5 $current_dir "hunk diff 'trunk()..@' --watch" >/dev/null; or return 1
+    _herdr split $terminal_pane right 0.5 $current_dir "$agent" >/dev/null; or return 1
 
     eval "$EDITOR ."
 end
