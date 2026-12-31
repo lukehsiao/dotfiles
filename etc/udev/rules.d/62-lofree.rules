@@ -1,0 +1,3 @@
+# Grant the active desktop user WebHID access to USB-attached Lofree keyboards (VID 388d).
+# Prefix 62 sorts before 73-seat-late.rules so uaccess adds the session ACL.
+SUBSYSTEM=="hidraw", ATTRS{idVendor}=="388d", TAG+="uaccess"

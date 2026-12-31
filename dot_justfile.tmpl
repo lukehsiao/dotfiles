@@ -84,6 +84,33 @@ install-webapps:
     install_webapp "Unifi Protect" "http://192.168.1.1/protect/dashboard" "$icons/unifi-protect.png"
     install_webapp "YNAB" "https://app.ynab.com" "$icons/ynab.png"
 
+# Install udev rules for hardware peripherals
+[group('install')]
+install-udev-rules:
+    #!/usr/bin/env bash
+    set -euo pipefail
+
+    src_dir="{{ .chezmoi.sourceDir }}/etc/udev/rules.d"
+    changed=0
+
+    for src in "$src_dir"/*.rules; do
+        dest="/etc/udev/rules.d/$(basename "$src")"
+        if [[ -f "$dest" && ! -L "$dest" && "$(stat -c '%a %u:%g' "$dest")" == "644 0:0" ]] && cmp -s "$src" "$dest"; then
+            continue
+        fi
+        sudo install -m 0644 -o root -g root "$src" "$dest"
+        changed=1
+    done
+
+    if ((changed)); then
+        sudo udevadm control --reload-rules
+        # All rules here target hidraw. Add a trigger flag for each new subsystem.
+        sudo udevadm trigger --subsystem-match=hidraw --settle
+        echo "Installed udev rules"
+    else
+        echo "udev rules already up to date"
+    fi
+
 # Remove unused Omarchy webapps
 _cleanup-omarchy:
     #!/usr/bin/env bash
@@ -294,6 +321,7 @@ install-core:
     # build bat themes
     bat cache --build
 
+    just install-udev-rules
     just install-webapps
     just _cleanup-omarchy
 {{- else if eq .distro "macos" }}
