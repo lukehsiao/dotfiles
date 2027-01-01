@@ -19,6 +19,12 @@ Never add comments that are time-context dependent (e.g., referencing changes or
 Importantly, use the [squash workflow](https://steveklabnik.github.io/jujutsu-tutorial/real-world-workflows/the-squash-workflow.html).
 That is, we should always be sitting on a new commit, and squashing into the one we are editing.
 
+Keep commits organized by logical change rather than review history:
+absorb review fixes into the commit that introduced the code (for
+example with `jj absorb` or `jj squash --into`), or split an
+independent fix into its own logical commit whose message stands on its
+own without referencing a review.
+
 ## Git Commit Style
 
 Follow the Conventional Commits format:
